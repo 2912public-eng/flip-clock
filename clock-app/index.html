@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Chronos — All-in-One Clock</title>
+  <meta name="description" content="Chronos is an all-in-one clock: world clock, alarms, stopwatch, timers, calendar with reminders, and a Pomodoro focus timer. Works offline, no account needed." />
+  <meta name="theme-color" content="#0c0e13" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f8cff'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 20v12l8 5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ═══ SVG icon sprite ═══ -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+    <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9"/><path d="M9 2h6"/><path d="M12 2v3"/><path d="M19 6l-1.6 1.6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M6 2h12"/><path d="M6 22h12"/><path d="M6 2v3c0 3 6 5 6 7s-6 4-6 7v3"/><path d="M18 2v3c0 3-6 5-6 7s6 4 6 7v3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h2a3 3 0 0 1 0 6h-2"/><path d="M8 3v2M12 3v2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  </svg>
+
+  <div class="app">
+    <!-- ═══ Sidebar ═══ -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon"><use href="#i-clock"/></svg></span>
+        <span class="brand-name">Chronos</span>
+      </div>
+      <nav class="nav" id="sideNav">
+        <button class="nav-item active" data-view="dashboard" type="button"><svg class="icon"><use href="#i-grid"/></svg><span>Dashboard</span></button>
+        <button class="nav-item" data-view="world" type="button"><svg class="icon"><use href="#i-globe"/></svg><span>World Clock</span></button>
+        <button class="nav-item" data-view="alarm" type="button"><svg class="icon"><use href="#i-bell"/></svg><span>Alarm</span><i class="nav-dot" id="navAlarmDot" hidden></i></button>
+        <button class="nav-item" data-view="stopwatch" type="button"><svg class="icon"><use href="#i-stopwatch"/></svg><span>Stopwatch</span></button>
+        <button class="nav-item" data-view="timer" type="button"><svg class="icon"><use href="#i-timer"/></svg><span>Timer</span><i class="nav-dot" id="navTimerDot" hidden></i></button>
+        <button class="nav-item" data-view="calendar" type="button"><svg class="icon"><use href="#i-calendar"/></svg><span>Calendar</span></button>
+        <button class="nav-item" data-view="focus" type="button"><svg class="icon"><use href="#i-target"/></svg><span>Focus</span></button>
+        <button class="nav-item" data-view="settings" type="button"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="muted small" id="sideTz">Local time</span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <!-- ═══ Topbar ═══ -->
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="viewTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="mini-clock" aria-live="off">
+            <span class="mini-time" id="miniTime">--:--</span>
+            <span class="mini-date" id="miniDate">—</span>
+          </div>
+          <button class="icon-btn" id="themeToggle" type="button" title="Toggle theme (T)" aria-label="Toggle theme"><svg class="icon"><use href="#i-moon"/></svg></button>
+          <button class="icon-btn" id="fsBtn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen"><svg class="icon"><use href="#i-expand"/></svg></button>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- ═══ DASHBOARD ═══ -->
+        <section class="view active" id="view-dashboard" data-title="Dashboard">
+          <div class="card hero-card">
+            <div class="hero-head">
+              <div>
+                <p class="greeting" id="greeting">Good evening</p>
+                <p class="hero-date" id="dashDate">—</p>
+              </div>
+              <div class="hero-badges">
+                <span class="badge" id="dayNightBadge"><svg class="icon" id="dayNightIcon"><use href="#i-moon"/></svg><span id="dayNightText">Night</span></span>
+                <span class="badge" id="tzBadge" title="Your time zone"><svg class="icon"><use href="#i-globe"/></svg><span id="tzText">UTC</span></span>
+              </div>
+            </div>
+
+            <div class="hero-grid">
+              <div class="digital-wrap">
+                <div class="digital clock-design-classic" id="digitalClock" aria-live="off">
+                  <span class="d-hours" id="digH">00</span><span class="colon">:</span><span class="d-mins" id="digM">00</span><span class="d-sec-wrap" id="digSecWrap"><span class="colon">:</span><span class="d-secs" id="digS">00</span></span><span class="ampm" id="digAmPm">PM</span>
+                </div>
+                <div class="daybar" aria-label="Day and night progress">
+                  <div class="daybar-track" id="dayTrack">
+                    <span class="daybar-day" aria-hidden="true"></span>
+                    <span class="daybar-dot" id="dayDot"></span>
+                  </div>
+                  <div class="daybar-labels">
+                    <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span>
+                  </div>
+                </div>
+                <div class="hero-actions">
+                  <button class="btn" id="dashFormatBtn" type="button"><svg class="icon"><use href="#i-clock"/></svg><span id="dashFormatLabel">Switch to 24-hour</span></button>
+                  <button class="btn" id="dashFullscreen" type="button"><svg class="icon"><use href="#i-expand"/></svg><span>Fullscreen clock</span></button>
+                </div>
+              </div>
+
+              <div class="analog-wrap">
+                <svg class="analog" id="analogClock" viewBox="0 0 200 200" role="img" aria-label="Analog clock">
+                  <circle class="a-face" cx="100" cy="100" r="96"/>
+                  <g id="aTicks"></g>
+                  <g id="aNumerals"></g>
+                  <line class="a-hand a-hour" id="aHour" x1="100" y1="100" x2="100" y2="54"/>
+                  <line class="a-hand a-minute" id="aMin" x1="100" y1="100" x2="100" y2="30"/>
+                  <line class="a-hand a-second" id="aSec" x1="100" y1="114" x2="100" y2="22"/>
+                  <circle class="a-cap" cx="100" cy="100" r="5.5"/>
+                  <circle class="a-cap-inner" cx="100" cy="100" r="2"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-cards">
+            <button class="card mini-card" id="dashNextAlarm" type="button">
+              <span class="mini-card-icon"><svg class="icon"><use href="#i-bell"/></svg></span>
+              <span class="mini-card-body"><span class="mini-card-label">Next alarm</span><span class="mini-card-value" id="dashAlarmValue">No alarms</span><span class="mini-card-sub" id="dashAlarmSub">Tap to manage alarms</span></span>
+            </button>
+            <button class="card mini-card" id="dashNextEvent" type="button">
+              <span class="mini-card-icon"><svg class="icon"><use href="#i-calendar"/></svg></span>
+              <span class="mini-card-body"><span class="mini-card-label">Next event</span><span class="mini-card-value" id="dashEventValue">Nothing planned</span><span class="mini-card-sub" id="dashEventSub">Tap to open calendar</span></span>
+            </button>
+            <button class="card mini-card" id="dashFocus" type="button">
+              <span class="mini-card-icon"><svg class="icon"><use href="#i-target"/></svg></span>
+              <span class="mini-card-body"><span class="mini-card-label">Focus today</span><span class="mini-card-value" id="dashFocusValue">0 sessions</span><span class="mini-card-sub" id="dashFocusSub">Tap to start focusing</span></span>
+            </button>
+            <button class="card mini-card" id="dashTimers" type="button">
+              <span class="mini-card-icon"><svg class="icon"><use href="#i-timer"/></svg></span>
+              <span class="mini-card-body"><span class="mini-card-label">Running timers</span><span class="mini-card-value" id="dashTimerValue">None</span><span class="mini-card-sub" id="dashTimerSub">Tap to open timers</span></span>
+            </button>
+          </div>
+        </section>
+        <!-- ═══ WORLD CLOCK ═══ -->
+        <section class="view" id="view-world" data-title="World Clock">
+          <div class="view-head">
+            <div>
+              <h2>World Clock</h2>
+              <p class="sub">Search and pin cities to see their local time, date and offset at a glance.</p>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="search-row">
+              <div class="search-box">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input id="citySearch" type="search" placeholder="Search city or country…" autocomplete="off" aria-label="Search cities" />
+              </div>
+              <button class="btn" id="addLocalCity" type="button"><svg class="icon"><use href="#i-plus"/></svg><span>Add my location</span></button>
+            </div>
+            <div class="city-results" id="cityResults" hidden></div>
+            <p class="hint">Tip: click the star on a city card to keep it at the top of the list.</p>
+          </div>
+
+          <div class="world-grid" id="worldGrid"></div>
+
+          <div class="card stack" id="compareCard">
+            <div class="card-head">
+              <h3>Compare time zones</h3>
+            </div>
+            <div class="compare-row">
+              <label class="field">From
+                <select id="cmpA" aria-label="First time zone"></select>
+              </label>
+              <button class="btn ghost" id="cmpSwap" type="button" title="Swap" aria-label="Swap cities"><svg class="icon"><use href="#i-reset"/></svg></button>
+              <label class="field">To
+                <select id="cmpB" aria-label="Second time zone"></select>
+              </label>
+            </div>
+            <p class="compare-result" id="cmpResult">Add at least two cities to compare them.</p>
+          </div>
+        </section>
+
+        <!-- ═══ ALARM ═══ -->
+        <section class="view" id="view-alarm" data-title="Alarm">
+          <div class="view-head">
+            <div>
+              <h2>Alarm Clock</h2>
+              <p class="sub">Set alarms with custom labels, repeat days and sounds. Keep this tab open for alarms to ring.</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <form class="card stack" id="alarmForm" novalidate>
+              <div class="card-head">
+                <h3 id="alarmFormTitle">New alarm</h3>
+              </div>
+              <label class="field">Time
+                <input type="time" id="alarmTime" required />
+              </label>
+              <label class="field">Label
+                <input type="text" id="alarmLabel" maxlength="40" placeholder="Wake up" autocomplete="off" />
+              </label>
+              <div class="field">
+                <span class="field-label">Repeat</span>
+                <div class="day-chips" id="alarmDays" role="group" aria-label="Repeat days">
+                  <button type="button" class="day-chip" data-day="0">Sun</button>
+                  <button type="button" class="day-chip" data-day="1">Mon</button>
+                  <button type="button" class="day-chip" data-day="2">Tue</button>
+                  <button type="button" class="day-chip" data-day="3">Wed</button>
+                  <button type="button" class="day-chip" data-day="4">Thu</button>
+                  <button type="button" class="day-chip" data-day="5">Fri</button>
+                  <button type="button" class="day-chip" data-day="6">Sat</button>
+                </div>
+                <span class="hint" id="alarmDaysHint">No days selected — rings once.</span>
+              </div>
+              <div class="field-row">
+                <label class="field">Sound
+                  <select id="alarmSound">
+                    <option value="chime">Chime</option>
+                    <option value="bell">Bell</option>
+                    <option value="digital">Digital beeps</option>
+                    <option value="pulse">Soft pulse</option>
+                  </select>
+                </label>
+                <label class="field">Volume
+                  <span class="range-wrap">
+                    <input type="range" id="alarmVol" min="0" max="100" value="70" />
+                    <span class="range-val" id="alarmVolVal">70%</span>
+                  </span>
+                </label>
+              </div>
+              <label class="check"><input type="checkbox" id="alarmSnoozeEnabled" checked /> <span>Allow snooze (5 minutes)</span></label>
+              <div class="form-actions">
+                <button class="btn primary" type="submit" id="alarmSubmit"><svg class="icon"><use href="#i-plus"/></svg><span>Add alarm</span></button>
+                <button class="btn ghost" type="button" id="alarmCancel" hidden>Cancel</button>
+              </div>
+              <p class="hint">Alarms ring at your device's local time. Sound keeps playing for up to 2 minutes if unattended.</p>
+            </form>
+
+            <div class="card stack">
+              <div class="card-head">
+                <h3>Your alarms</h3>
+                <span class="pill" id="nextAlarmPill">No upcoming alarms</span>
+              </div>
+              <div class="list" id="alarmList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══ STOPWATCH ═══ -->
+        <section class="view" id="view-stopwatch" data-title="Stopwatch">
+          <div class="view-head">
+            <div>
+              <h2>Stopwatch</h2>
+              <p class="sub">Millisecond precision. Press <kbd>Space</kbd> to start or pause, <kbd>L</kbd> to record a lap.</p>
+            </div>
+          </div>
+
+          <div class="card sw-card">
+            <div class="sw-display" id="swDisplay" aria-live="off">00:00:00<span class="sw-ms">.000</span></div>
+            <div class="sw-actions">
+              <button class="btn primary big" id="swStart" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Start</span></button>
+              <button class="btn big" id="swLap" type="button" disabled><svg class="icon"><use href="#i-clock"/></svg><span>Lap</span></button>
+              <button class="btn ghost big" id="swReset" type="button" disabled><svg class="icon"><use href="#i-reset"/></svg><span>Reset</span></button>
+            </div>
+          </div>
+
+          <div class="card stack" id="swLapsCard">
+            <div class="card-head">
+              <h3>Laps</h3>
+              <button class="btn ghost small" id="swCopy" type="button" disabled><svg class="icon"><use href="#i-copy"/></svg><span>Copy laps</span></button>
+            </div>
+            <div class="sw-summary" id="swSummary" hidden></div>
+            <div class="lap-list" id="lapList"><p class="empty">No laps yet. Start the stopwatch and record your first lap.</p></div>
+          </div>
+        </section>
+
+        <!-- ═══ TIMER ═══ -->
+        <section class="view" id="view-timer" data-title="Timer">
+          <div class="view-head">
+            <div>
+              <h2>Countdown Timer</h2>
+              <p class="sub">Run several independent timers at once. They keep counting accurately even in background tabs.</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <form class="card stack" id="timerForm" novalidate>
+              <div class="card-head">
+                <h3>New timer</h3>
+              </div>
+              <div class="time-inputs">
+                <label class="field">Hours<input type="number" id="tmH" min="0" max="99" value="0" inputmode="numeric" /></label>
+                <label class="field">Minutes<input type="number" id="tmM" min="0" max="59" value="5" inputmode="numeric" /></label>
+                <label class="field">Seconds<input type="number" id="tmS" min="0" max="59" value="0" inputmode="numeric" /></label>
+              </div>
+              <label class="field">Label
+                <input type="text" id="tmLabel" maxlength="40" placeholder="Tea break" autocomplete="off" />
+              </label>
+              <button class="btn primary" type="submit"><svg class="icon"><use href="#i-play"/></svg><span>Start timer</span></button>
+              <div class="field">
+                <span class="field-label">Quick presets</span>
+                <div class="presets" id="timerPresets">
+                  <button type="button" class="preset" data-min="1">1 min</button>
+                  <button type="button" class="preset" data-min="5">5 min</button>
+                  <button type="button" class="preset" data-min="10">10 min</button>
+                  <button type="button" class="preset" data-min="15">15 min</button>
+                  <button type="button" class="preset" data-min="30">30 min</button>
+                  <button type="button" class="preset" data-min="45">45 min</button>
+                  <button type="button" class="preset" data-min="60">60 min</button>
+                </div>
+                <span class="hint">Clicking a preset starts a labelled timer right away.</span>
+              </div>
+            </form>
+
+            <div class="stack" id="timerListWrap">
+              <div class="card-head">
+                <h3>Active timers</h3>
+                <span class="pill" id="timerCountPill">0 timers</span>
+              </div>
+              <div class="timer-list" id="timerList"></div>
+            </div>
+          </div>
+        </section>
+        <!-- ═══ CALENDAR ═══ -->
+        <section class="view" id="view-calendar" data-title="Calendar">
+          <div class="view-head">
+            <div>
+              <h2>Calendar</h2>
+              <p class="sub">Plan events, get reminders and see public holidays for your region.</p>
+            </div>
+          </div>
+
+          <div class="cal-layout">
+            <div class="card cal-card">
+              <div class="cal-head">
+                <div class="cal-nav">
+                  <button class="icon-btn" id="calPrev" type="button" aria-label="Previous month"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+                  <h3 id="calTitle">—</h3>
+                  <button class="icon-btn" id="calNext" type="button" aria-label="Next month"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+                </div>
+                <button class="btn ghost small" id="calToday" type="button">Today</button>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+              </div>
+              <div class="cal-grid" id="calGrid" role="grid" aria-label="Month calendar"></div>
+              <div class="cal-legend">
+                <span><i class="dot today"></i>Today</span>
+                <span><i class="dot event"></i>Event</span>
+                <span><i class="dot holiday"></i>Holiday</span>
+                <span><i class="dot selected"></i>Selected</span>
+              </div>
+            </div>
+
+            <div class="cal-side stack">
+              <form class="card stack" id="eventForm" novalidate>
+                <div class="card-head">
+                  <h3 id="eventFormTitle">Add event</h3>
+                </div>
+                <input type="hidden" id="evId" />
+                <label class="field">Title
+                  <input type="text" id="evTitle" maxlength="60" placeholder="Dentist appointment" autocomplete="off" />
+                </label>
+                <div class="field-row">
+                  <label class="field">Date<input type="date" id="evDate" required /></label>
+                  <label class="field">Time (optional)<input type="time" id="evTime" /></label>
+                </div>
+                <label class="field">Reminder
+                  <select id="evRemind">
+                    <option value="-1">No reminder</option>
+                    <option value="0">At start time</option>
+                    <option value="5">5 minutes before</option>
+                    <option value="15">15 minutes before</option>
+                    <option value="30">30 minutes before</option>
+                    <option value="60">1 hour before</option>
+                  </select>
+                </label>
+                <div class="form-actions">
+                  <button class="btn primary" type="submit" id="evSubmit"><svg class="icon"><use href="#i-plus"/></svg><span>Add event</span></button>
+                  <button class="btn ghost" type="button" id="evCancel" hidden>Cancel</button>
+                </div>
+              </form>
+
+              <div class="card stack">
+                <div class="card-head">
+                  <h3>Upcoming events</h3>
+                </div>
+                <div class="list" id="upcomingEvents"></div>
+              </div>
+
+              <div class="card stack" id="holidayCard">
+                <div class="card-head">
+                  <h3>Public holidays</h3>
+                  <span class="pill" id="holidayRegion">—</span>
+                </div>
+                <div class="list" id="holidayList"><p class="empty">Checking for holidays…</p></div>
+                <p class="hint" id="holidayHint">Holidays come from a free public API when you are online.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══ FOCUS (POMODORO) ═══ -->
+        <section class="view" id="view-focus" data-title="Focus">
+          <div class="view-head">
+            <div>
+              <h2>Pomodoro Focus</h2>
+              <p class="sub">Work in focused sprints, take real breaks, and watch your daily progress add up.</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card focus-card">
+              <div class="seg" id="focusModes" role="tablist" aria-label="Timer mode">
+                <button type="button" data-mode="focus" class="active" role="tab">Focus</button>
+                <button type="button" data-mode="short" role="tab">Short break</button>
+                <button type="button" data-mode="long" role="tab">Long break</button>
+              </div>
+              <div class="ring-wrap">
+                <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+                  <circle class="ring-bg" cx="100" cy="100" r="86"/>
+                  <circle class="ring-fg" id="focusRing" cx="100" cy="100" r="86"/>
+                </svg>
+                <div class="ring-center">
+                  <span class="ring-time" id="focusTime">25:00</span>
+                  <span class="ring-label" id="focusLabel">Focus session</span>
+                </div>
+              </div>
+              <div class="sw-actions">
+                <button class="btn primary big" id="focusStart" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Start</span></button>
+                <button class="btn ghost big" id="focusReset" type="button"><svg class="icon"><use href="#i-reset"/></svg><span>Reset</span></button>
+                <button class="btn ghost big" id="focusSkip" type="button"><svg class="icon"><use href="#i-skip"/></svg><span>Skip</span></button>
+              </div>
+              <p class="muted center small" id="focusCycle">Focus session 1 of 4</p>
+            </div>
+
+            <div class="stack">
+              <div class="card stack">
+                <h3>Today's progress</h3>
+                <div class="stat-row">
+                  <div class="stat"><span class="stat-val" id="focusStatSessions">0</span><span class="stat-label">Sessions</span></div>
+                  <div class="stat"><span class="stat-val" id="focusStatMinutes">0m</span><span class="stat-label">Focused</span></div>
+                  <div class="stat"><span class="stat-val" id="focusStatStreak">0</span><span class="stat-label">Day streak</span></div>
+                </div>
+                <div class="cycle-dots" id="focusDots" aria-hidden="true"></div>
+              </div>
+
+              <form class="card stack" id="focusSettings" novalidate>
+                <h3>Session lengths</h3>
+                <div class="time-inputs">
+                  <label class="field">Focus (min)<input type="number" id="fFocus" min="1" max="120" value="25" /></label>
+                  <label class="field">Short (min)<input type="number" id="fShort" min="1" max="60" value="5" /></label>
+                  <label class="field">Long (min)<input type="number" id="fLong" min="1" max="90" value="15" /></label>
+                </div>
+                <label class="field">Long break after
+                  <select id="fInterval">
+                    <option value="2">2 focus sessions</option>
+                    <option value="3">3 focus sessions</option>
+                    <option value="4">4 focus sessions</option>
+                  </select>
+                </label>
+                <button class="btn" type="submit">Save durations</button>
+                <p class="hint">Saving resets the current timer. Daily stats stay saved on this device.</p>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══ SETTINGS ═══ -->
+        <section class="view" id="view-settings" data-title="Settings">
+          <div class="view-head">
+            <div>
+              <h2>Settings</h2>
+              <p class="sub">Personalise how Chronos looks, sounds and reminds you. Changes save automatically.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="card stack">
+              <h3>Appearance</h3>
+              <div class="field">
+                <span class="field-label">Theme</span>
+                <div class="seg" id="setTheme">
+                  <button type="button" data-theme="dark">Dark</button>
+                  <button type="button" data-theme="light">Light</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Accent color</span>
+                <div class="swatches" id="accentSwatches">
+                  <button type="button" class="swatch" style="--sw:#4f8cff" data-accent="#4f8cff" aria-label="Blue"></button>
+                  <button type="button" class="swatch" style="--sw:#2dd4bf" data-accent="#2dd4bf" aria-label="Teal"></button>
+                  <button type="button" class="swatch" style="--sw:#a78bfa" data-accent="#a78bfa" aria-label="Violet"></button>
+                  <button type="button" class="swatch" style="--sw:#f472b6" data-accent="#f472b6" aria-label="Pink"></button>
+                  <button type="button" class="swatch" style="--sw:#f59e0b" data-accent="#f59e0b" aria-label="Amber"></button>
+                  <button type="button" class="swatch" style="--sw:#f87171" data-accent="#f87171" aria-label="Coral"></button>
+                  <button type="button" class="swatch" style="--sw:#34d399" data-accent="#34d399" aria-label="Green"></button>
+                  <label class="swatch custom" title="Custom color"><input type="color" id="accentCustom" value="#4f8cff" aria-label="Custom accent color" /></label>
+                </div>
+              </div>
+              <label class="field">Clock design
+                <select id="setDesign">
+                  <option value="classic">Classic</option>
+                  <option value="light">Light</option>
+                  <option value="mono">Mono</option>
+                  <option value="bold">Bold</option>
+                </select>
+              </label>
+              <label class="field">Clock size
+                <span class="range-wrap"><input type="range" id="setFontScale" min="80" max="130" step="5" value="100" /><span class="range-val" id="setFontScaleVal">100%</span></span>
+              </label>
+              <label class="check"><input type="checkbox" id="setShowSeconds" checked /> <span>Show seconds in the digital clock</span></label>
+              <label class="check"><input type="checkbox" id="set24" /> <span>Use 24-hour time everywhere</span></label>
+              <label class="check"><input type="checkbox" id="setAnalogSeconds" checked /> <span>Show the seconds hand on the analog clock</span></label>
+            </div>
+
+            <div class="card stack">
+              <h3>Sound &amp; reminders</h3>
+              <label class="field">Master volume
+                <span class="range-wrap"><input type="range" id="setVolume" min="0" max="100" value="70" /><span class="range-val" id="setVolumeVal">70%</span></span>
+              </label>
+              <div class="field-row end">
+                <label class="field">Test sound
+                  <select id="setTestSound">
+                    <option value="chime">Chime</option>
+                    <option value="bell">Bell</option>
+                    <option value="digital">Digital beeps</option>
+                    <option value="pulse">Soft pulse</option>
+                  </select>
+                </label>
+                <button class="btn" type="button" id="setTestPlay"><svg class="icon"><use href="#i-volume"/></svg><span>Play</span></button>
+              </div>
+              <label class="check"><input type="checkbox" id="setNotifications" /> <span>Browser notifications for alarms, timers, focus and events</span></label>
+              <p class="hint" id="notifStatus">Notifications are off.</p>
+              <label class="check"><input type="checkbox" id="setFocusNotify" checked /> <span>Notify me when a focus session ends</span></label>
+              <div class="field-row">
+                <label class="field">Snooze duration (min)<input type="number" id="setSnooze" min="1" max="30" value="5" /></label>
+                <label class="field">Alarm auto-stop (min)<input type="number" id="setAlarmStop" min="1" max="10" value="2" /></label>
+              </div>
+              <p class="hint">Volume also controls alarm and timer sounds. If audio is blocked, interact with the page once to unlock it.</p>
+            </div>
+
+            <div class="card stack">
+              <h3>Keyboard shortcuts</h3>
+              <ul class="shortcut-list">
+                <li><span><kbd>Alt</kbd> + <kbd>1…8</kbd></span><span>Switch sections</span></li>
+                <li><span><kbd>T</kbd></span><span>Toggle dark / light theme</span></li>
+                <li><span><kbd>F</kbd></span><span>Toggle fullscreen clock mode</span></li>
+                <li><span><kbd>Space</kbd></span><span>Start / pause in Stopwatch or Focus</span></li>
+                <li><span><kbd>L</kbd></span><span>Record a lap in Stopwatch</span></li>
+                <li><span><kbd>Esc</kbd></span><span>Close dialogs or leave clock mode</span></li>
+              </ul>
+              <p class="hint">Shortcuts are ignored while you are typing in a field.</p>
+            </div>
+
+            <div class="card stack">
+              <h3>Data &amp; storage</h3>
+              <p class="muted small">Everything — alarms, events, timers, saved cities and preferences — is stored in this browser using local storage. Nothing leaves your device.</p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="setResetSettings">Reset settings</button>
+                <button class="btn danger" type="button" id="setResetAll"><svg class="icon"><use href="#i-trash"/></svg><span>Erase all data</span></button>
+              </div>
+              <p class="hint">Erasing removes all alarms, events, timers, saved cities and preferences.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══ Mobile bottom navigation ═══ -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation">
+    <button class="nav-item active" data-view="dashboard" type="button"><svg class="icon"><use href="#i-grid"/></svg><span>Home</span></button>
+    <button class="nav-item" data-view="world" type="button"><svg class="icon"><use href="#i-globe"/></svg><span>World</span></button>
+    <button class="nav-item" data-view="alarm" type="button"><svg class="icon"><use href="#i-bell"/></svg><span>Alarm</span></button>
+    <button class="nav-item" data-view="stopwatch" type="button"><svg class="icon"><use href="#i-stopwatch"/></svg><span>Stopwatch</span></button>
+    <button class="nav-item" data-view="timer" type="button"><svg class="icon"><use href="#i-timer"/></svg><span>Timer</span></button>
+    <button class="nav-item" data-view="calendar" type="button"><svg class="icon"><use href="#i-calendar"/></svg><span>Calendar</span></button>
+    <button class="nav-item" data-view="focus" type="button"><svg class="icon"><use href="#i-target"/></svg><span>Focus</span></button>
+    <button class="nav-item" data-view="settings" type="button"><svg class="icon"><use href="#i-settings"/></svg><span>Settings</span></button>
+  </nav>
+
+  <!-- ═══ Alarm ringing dialog ═══ -->
+  <div class="overlay" id="alarmOverlay" hidden>
+    <div class="modal alarm-modal" role="alertdialog" aria-modal="true" aria-labelledby="ringLabel">
+      <span class="ring-pulse"><svg class="icon"><use href="#i-bell"/></svg></span>
+      <p class="ring-time" id="ringTime">07:00</p>
+      <h3 id="ringLabel">Alarm</h3>
+      <p class="muted" id="ringSub">Alarm is ringing</p>
+      <div class="ring-actions">
+        <button class="btn big" id="ringSnooze" type="button"><svg class="icon"><use href="#i-clock"/></svg><span>Snooze</span></button>
+        <button class="btn primary big" id="ringDismiss" type="button"><svg class="icon"><use href="#i-check"/></svg><span>Dismiss</span></button>
+      </div>
+      <button class="btn ghost small" id="ringStop" type="button" style="margin-top:10px">Stop sound only</button>
+    </div>
+  </div>
+
+  <!-- ═══ Confirm dialog ═══ -->
+  <div class="overlay" id="confirmOverlay" hidden>
+    <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p class="muted" id="confirmText"></p>
+      <div class="form-actions end">
+        <button class="btn ghost" id="confirmCancel" type="button">Cancel</button>
+        <button class="btn danger" id="confirmOk" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Fullscreen clock mode ═══ -->
+  <div class="clock-mode" id="clockMode" hidden>
+    <div class="clock-mode-inner">
+      <p class="cm-date" id="cmDate">—</p>
+      <div class="digital clock-design-classic" id="cmClock">
+        <span class="d-hours" id="cmH">00</span><span class="colon">:</span><span class="d-mins" id="cmM">00</span><span class="d-sec-wrap" id="cmSecWrap"><span class="colon">:</span><span class="d-secs" id="cmS">00</span></span><span class="ampm" id="cmAmPm">PM</span>
+      </div>
+      <p class="cm-tz" id="cmTz">—</p>
+      <button class="btn ghost" id="clockModeExit" type="button"><svg class="icon"><use href="#i-x"/></svg><span>Exit clock mode</span></button>
+    </div>
+  </div>
+
+  <!-- ═══ Toasts ═══ -->
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

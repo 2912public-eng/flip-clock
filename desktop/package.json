@@ -1,0 +1,64 @@
+{
+  "name": "split-flip-clock",
+  "productName": "SPLIT Flip Clock",
+  "version": "1.0.0",
+  "description": "SPLIT — Flip Clock. A Liquid Glass flip clock with world clocks, alarms, stopwatch, timer, focus mode and live weather effects.",
+  "author": "SPLIT",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "sync": "node sync-app.js",
+    "start": "node sync-app.js && electron .",
+    "icon": "node make-icon.js",
+    "dist": "node sync-app.js && node make-icon.js && electron-builder --win nsis --x64",
+    "build": "node sync-app.js && node make-icon.js && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "sharp": "^0.34.0"
+  },
+  "build": {
+    "appId": "com.split.flipclock",
+    "productName": "SPLIT Flip Clock",
+    "copyright": "Copyright © 2026 SPLIT",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "live.html",
+      "app/**/*",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "SPLIT-Flip-Clock-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SPLIT Flip Clock",
+      "uninstallDisplayName": "SPLIT Flip Clock",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

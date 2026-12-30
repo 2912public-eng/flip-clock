@@ -1,0 +1,161 @@
+/* SPLIT native desktop widget windows (clock + calendar). */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #0a0d14; color: #f2f4fa;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+body { padding: 6px; }
+.w-card {
+  position: relative; width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background:
+    radial-gradient(130% 150% at 12% 0%, rgba(255, 255, 255, 0.10), transparent 56%),
+    linear-gradient(160deg, #151a25 0%, #0d1018 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 40px -22px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  padding: 9px 14px 10px;
+}
+.w-card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.07), transparent 36%);
+}
+.w-drag {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 7px; flex: none;
+  height: 20px; cursor: grab; touch-action: none;
+  color: rgba(242, 244, 250, 0.55);
+}
+.w-drag:active { cursor: grabbing; }
+.w-brand {
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.20em; text-transform: uppercase;
+  color: var(--accent, #e5a95c);
+}
+.w-drag-hint {
+  font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0;
+  transition: opacity 140ms ease;
+}
+.w-drag:hover .w-drag-hint { opacity: 0.7; }
+.w-grip { margin-left: auto; font-size: 10px; letter-spacing: -1px; opacity: 0.5; }
+
+/* Clock widget */
+.w-clock-wrap {
+  position: relative; z-index: 1; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding-bottom: 2px;
+}
+.w-clock {
+  display: flex; align-items: center; justify-content: center; gap: 0.09em;
+  font-family: var(--w-font, "Segoe UI", sans-serif);
+  font-weight: var(--w-weight, 700);
+  letter-spacing: var(--w-tracking, -0.02em);
+  line-height: 1;
+  max-width: 100%;
+  font-size: var(--w-clock-fs, 64px);
+  white-space: nowrap;
+}
+.w-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 0.64em; padding: 0.20em 0.08em 0.16em;
+  border-radius: var(--w-radius, 16px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w-card, #1c202b) 86%, #fff) 0%, var(--w-card, #1c202b) 49%, color-mix(in srgb, var(--w-card, #1c202b) 88%, #000) 51%, var(--w-card, #1c202b) 100%);
+  color: var(--w-digit, #f2f1ed);
+  text-shadow: var(--w-glow, 0 2px 4px rgba(0, 0, 0, 0.3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  flex: none;
+}
+.w-digit::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: rgba(0, 0, 0, 0.52); pointer-events: none;
+}
+.w-colon {
+  font-size: 0.6em;
+  color: var(--accent, #e5a95c);
+  transform: translateY(-0.05em);
+  font-weight: 700;
+  flex: none;
+}
+.w-ampm {
+  font-size: 0.22em; font-weight: 800; letter-spacing: 0.06em;
+  color: var(--accent, #e5a95c); margin-left: 0.14em; align-self: flex-start; padding-top: 0.28em;
+  flex: none;
+}
+.w-date {
+  font-size: clamp(10.5px, 3.4vw, 15px); font-weight: 600; letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--w-digit, #f2f2f2) 78%, transparent);
+  text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.w-foot {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+  color: rgba(242, 244, 250, 0.42); max-width: 100%; overflow: hidden; white-space: nowrap;
+}
+.w-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #e5a95c); flex: none; box-shadow: 0 0 10px var(--accent, #e5a95c); }
+
+/* Calendar widget */
+.w-cal-wrap { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.w-cal-head { display: flex; align-items: center; gap: 11px; flex: none; }
+.w-cal-day {
+  width: 46px; height: 46px; border-radius: 13px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(150deg, var(--accent, #e5a95c), color-mix(in srgb, var(--accent, #e5a95c) 66%, #fff));
+  color: #12141b; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent, #e5a95c) 75%, transparent);
+}
+.w-cal-heading { min-width: 0; flex: 1; }
+.w-cal-month { font-size: 14px; font-weight: 700; color: #f2f4fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-cal-weekday { font-size: 10.5px; font-weight: 600; color: rgba(242, 244, 250, 0.5); letter-spacing: 0.04em; }
+.w-cal-open {
+  flex: none; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06);
+  color: #eef1f8; font: inherit; font-size: 10.5px; font-weight: 700; padding: 5px 10px;
+  border-radius: 99px; cursor: pointer; transition: background 140ms ease, border-color 140ms ease;
+}
+.w-cal-open:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.26); }
+.w-cal-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.w-cal-row {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  padding: 5px 7px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045); border-left: 3px solid var(--ev, var(--accent, #e5a95c));
+}
+.w-cal-row-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ev, var(--accent)); flex: none; }
+.w-cal-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.w-cal-row-title { font-size: 11.5px; font-weight: 650; color: #f1f4fb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-cal-row-when { font-size: 9.5px; color: rgba(242, 244, 250, 0.52); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-cal-empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11.5px; line-height: 1.5; color: rgba(242, 244, 250, 0.5); padding: 10px; }
+.w-cal-foot { flex: none; font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(242, 244, 250, 0.34); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.w-empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: rgba(242, 244, 250, 0.55); padding: 12px; }
+
+.w-resize {
+  position: absolute; right: 3px; bottom: 3px; z-index: 5;
+  width: 22px; height: 22px; border: 0; padding: 0; margin: 0;
+  background: transparent; cursor: nwse-resize; touch-action: none; opacity: 0.55;
+}
+.w-resize::before, .w-resize::after {
+  content: ""; position: absolute; right: 5px; bottom: 5px;
+  border-right: 2px solid rgba(255, 255, 255, 0.7); border-bottom: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0 0 4px 0;
+}
+.w-resize::before { width: 10px; height: 10px; }
+.w-resize::after { width: 5px; height: 5px; opacity: 0.7; }
+.w-resize:hover { opacity: 1; }
+
+body.kind-clock .w-card { --accent: #e5a95c; }
+html[data-kind="calendar"] .w-card { background: radial-gradient(130% 150% at 12% 0%, rgba(255, 255, 255, 0.10), transparent 56%), linear-gradient(160deg, #151a25 0%, #0d1018 100%); }
+
+@media (max-height: 175px) {
+  .w-foot { display: none; }
+  .w-clock-wrap { gap: 1px; }
+}
+@media (max-width: 250px) {
+  .w-cal-foot { display: none; }
+  .w-cal-open { display: none; }
+}

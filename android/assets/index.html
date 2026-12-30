@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-style="classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0a0b0d" />
+  <title>SPLIT - Flip Clock</title>
+  <style>
+    html, body { background: #050d14; }
+    #boot-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: grid; place-items: center;
+      background: radial-gradient(120% 90% at 50% 35%, #0c1c28 0%, #050d14 62%);
+      color: #f2f1ed;
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      opacity: 1; visibility: visible;
+      transition: opacity 240ms ease, visibility 240ms ease;
+    }
+    #boot-splash .bs-card { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    #boot-splash .bs-flap { display: flex; gap: 6px; }
+    #boot-splash .bs-flap i {
+      position: relative; display: block; width: 34px; height: 46px; border-radius: 8px;
+      background: linear-gradient(180deg, #262b35 0%, #141820 48%, #0b0e14 50%, #171b23 100%);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    #boot-splash .bs-flap i::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+      background: rgba(0, 0, 0, 0.85);
+    }
+    #boot-splash .bs-name {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.38em; text-indent: 0.38em;
+      color: rgba(242, 241, 237, 0.86);
+    }
+    #boot-splash .bs-bar { width: 120px; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
+    #boot-splash .bs-bar::after {
+      content: ""; display: block; width: 42%; height: 100%; border-radius: inherit;
+      background: #e5a95c; animation: bs-slide 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes bs-slide { from { transform: translateX(-10%); } to { transform: translateX(160%); } }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash { transition: none; }
+      #boot-splash .bs-bar::after { animation: none; width: 100%; }
+    }
+    html.app-ready #boot-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+  </style>
+  <script>
+    setTimeout(function () { document.documentElement.classList.add('app-ready'); }, 8000);
+  </script>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="widgets.css" />
+  <link rel="stylesheet" href="clock-studio.css" />
+  <link rel="stylesheet" href="calendar.css" />
+  <link rel="stylesheet" href="spatial.css" />
+</head>
+<body>
+  <div id="boot-splash" role="status" aria-label="Loading SPLIT">
+    <div class="bs-card" aria-hidden="true">
+      <div class="bs-flap"><i></i><i></i><i></i><i></i></div>
+      <div class="bs-name">SPLIT</div>
+      <div class="bs-bar"></div>
+    </div>
+  </div>
+
+  <!-- Living Liquid Glass Backdrop (base layer, behind wallpaper) -->
+  <canvas class="glass-backdrop" id="glass-backdrop" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- SVG Icon Sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <symbol id="i-clock" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M8 9h1M15 15h1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.2 12h17.6"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M12 2v3"/><path d="M19 6l-1.5 1.5"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M6 2h12"/><path d="M6 22h12"/><path d="M7 2v3.5c0 2.8 5 4.3 5 6.5s-5 3.7-5 6.5V22"/><path d="M17 2v3.5c0 2.8-5 4.3-5 6.5s5 3.7 5 6.5V22"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-compress" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-minimal" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="7" y1="12" x2="17" y2="12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.68 6.27.91-4.53 4.42 1.07 6.24L12 17.1l-5.61 2.95 1.07-6.24-4.53-4.42 6.27-.91L12 2.8z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h12l-2 4.5L16 13H4"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+    <symbol id="i-volume-off" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-wallpaper" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15l-5-5L5 20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9" rx="2.5"/><path d="M21.5 10.5v3"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 7v10M11 7v10M15 7v10M19 7v10"/></symbol>
+    <symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4.5 4.5 0 1 1-4 0z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.4a2.1 2.1 0 0 0 1.5-3.6 2.1 2.1 0 0 1 1.5-3.6H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><circle cx="7.8" cy="11.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="8.3" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></symbol>
+    <symbol id="i-plus-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></symbol>
+  </svg>
+
+  <!-- 5-Layer Atmospheric Stack (Wallpaper -> Overlay -> Weather Canvas -> Flip Clock -> UI) -->
+  <div class="wallpaper-layer" id="wallpaper-layer" aria-hidden="true"></div>
+  <div class="wallpaper-overlay" id="wallpaper-overlay" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <canvas class="weather-canvas" id="weather-canvas" aria-hidden="true"></canvas>
+  <div class="weather-flash" id="weather-flash" aria-hidden="true"></div>
+
+  <!-- Top Navigation Chrome -->
+  <header class="app-header" id="app-header">
+    <a class="brand" href="#clock" data-nav="clock" aria-label="SPLIT Flip Clock Home">
+      <span class="brand-mark brand-mark-img" aria-hidden="true"><img src="logo.svg" alt="" /></span>
+      <span class="brand-name">SPLIT</span>
+    </a>
+
+    <div class="header-actions">
+      <div class="swatch-bar" role="group" aria-label="Ambient glass theme">
+        <button type="button" class="swatch-btn swatch-studio" data-glass-set="studio" title="Studio" aria-label="Studio theme" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn swatch-aurora" data-glass-set="aurora" title="Aurora" aria-label="Aurora theme" aria-pressed="true"></button>
+        <button type="button" class="swatch-btn swatch-prism" data-glass-set="prism" title="Prism" aria-label="Prism theme" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn swatch-solar" data-glass-set="solar" title="Solar" aria-label="Solar theme" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn swatch-ocean" data-glass-set="ocean" title="Ocean" aria-label="Ocean theme" aria-pressed="false"></button>
+        <button type="button" class="swatch-btn swatch-obsidian" data-glass-set="obsidian" title="Obsidian" aria-label="Obsidian theme" aria-pressed="false"></button>
+      </div>
+      <button type="button" class="icon-btn" id="btn-theme-quick" title="Toggle theme (T)" aria-label="Toggle theme">
+        <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+        <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-minimal-quick" title="Minimal mode (M)" aria-label="Toggle minimal mode">
+        <svg class="icon"><use href="#i-minimal"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-fullscreen-quick" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+        <svg class="icon icon-expand"><use href="#i-expand"/></svg>
+        <svg class="icon icon-compress"><use href="#i-compress"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Minimal Mode Floating Exit Pill -->
+  <button type="button" class="minimal-exit" id="btn-minimal-exit" title="Exit minimal mode (Esc)">
+    <svg class="icon"><use href="#i-eye"/></svg>
+    <span>Show Controls</span>
+  </button>
+
+  <!-- Main Workspace -->
+  <main class="app-main" id="app-main">
+    <!-- ═══ 1. MAIN FLIP CLOCK VIEW ═══ -->
+    <section class="view view-clock is-active" id="view-clock" aria-label="Main Flip Clock">
+      <div class="clock-stage">
+        <div class="flip-clock-shell" id="main-clock-shell">
+          <div class="flip-clock flip-clock-xl" id="main-flip-clock" role="timer" aria-live="off" aria-label="Current time"></div>
+        </div>
+
+        <div class="clock-meta" id="main-clock-meta">
+          <p class="clock-date" id="main-clock-date"></p>
+          <p class="clock-next-alarm" id="main-clock-alarm-pill" hidden>
+            <svg class="icon icon-xs"><use href="#i-bell"/></svg>
+            <span id="main-clock-alarm-text"></span>
+          </p>
+        </div>
+
+        <div class="clock-quick-bar" id="clock-quick-bar" aria-label="Quick clock controls">
+          <button type="button" class="pill-toggle" id="quick-format" aria-pressed="false">12H</button>
+          <button type="button" class="pill-toggle" id="quick-seconds" aria-pressed="true">Seconds</button>
+          <button type="button" class="pill-toggle" id="quick-date" aria-pressed="true">Date</button>
+          <button type="button" class="pill-toggle" id="quick-ampm" aria-pressed="true">AM/PM</button>
+          <button type="button" class="pill-toggle" id="quick-sound" aria-pressed="false" title="Mechanical flip tick sound">
+            <svg class="icon icon-xs icon-vol-on"><use href="#i-volume"/></svg>
+            <svg class="icon icon-xs icon-vol-off"><use href="#i-volume-off"/></svg>
+            <span>Tick</span>
+          </button>
+        </div>
+      </div>
+      <!-- Home Screen: pinned glass widgets (opt-in per widget) -->
+      <aside class="home-dock" id="home-dock" aria-label="Home Screen widgets" hidden>
+        <div class="home-dock-head">
+          <div class="home-dock-heading">
+            <svg class="icon icon-xs"><use href="#i-home"/></svg>
+            <span class="home-dock-title">Home Screen</span>
+            <span class="home-dock-count" id="home-dock-count">0</span>
+          </div>
+          <button type="button" class="home-dock-collapse" id="home-dock-collapse" title="Hide Home Screen shelf" aria-label="Hide Home Screen shelf">
+            <svg class="icon icon-xs"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="home-dock-list" id="home-dock-list"></div>
+      </aside>
+      <button type="button" class="home-dock-fab" id="home-dock-fab" hidden title="Show Home Screen widgets">
+        <svg class="icon icon-xs"><use href="#i-home"/></svg>
+        <span>Home</span>
+        <span class="home-dock-fab-count" id="home-dock-fab-count">0</span>
+      </button>
+    </section>
+
+    <!-- ═══ 2. WORLD CLOCK VIEW ═══ -->
+    <section class="view view-panel" id="view-world" aria-label="World Clock">
+      <div class="panel-container">
+        <div class="panel-head">
+          <div>
+            <h1 class="panel-title">World Clock</h1>
+            <p class="panel-subtitle">Synchronized split-flap clocks across global timezones.</p>
+          </div>
+          <div class="world-toolbar">
+            <div class="filter-pills" role="tablist" aria-label="Filter cities">
+              <button type="button" class="chip-btn is-active" data-world-filter="all">All</button>
+              <button type="button" class="chip-btn" data-world-filter="favorites">Favorites</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-open-city-modal">
+              <svg class="icon icon-xs"><use href="#i-plus"/></svg>
+              <span>Add City</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="world-grid" id="world-grid"></div>
+        <div class="empty-state" id="world-empty" hidden>
+          <svg class="empty-icon"><use href="#i-globe"/></svg>
+          <h3>No cities shown</h3>
+          <p>Add a city or switch filters to see synchronized flip clocks.</p>
+          <button type="button" class="btn btn-primary" id="btn-world-empty-add">Add City</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3. ALARM VIEW ═══ -->
+    <section class="view view-panel" id="view-alarm" aria-label="Alarms">
+      <div class="panel-container panel-narrow">
+        <div class="panel-head">
+          <div>
+            <h1 class="panel-title">Alarms</h1>
+            <p class="panel-subtitle" id="alarm-summary-text">No active alarms scheduled.</p>
+          </div>
+          <div class="world-toolbar">
+            <button type="button" class="btn btn-ghost" id="btn-alarm-notify">
+              <svg class="icon icon-xs"><use href="#i-bell"/></svg>
+              <span>Alerts</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-open-alarm-modal">
+              <svg class="icon icon-xs"><use href="#i-plus"/></svg>
+              <span>New Alarm</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="alarm-list" id="alarm-list"></div>
+        <div class="empty-state" id="alarm-empty" hidden>
+          <svg class="empty-icon"><use href="#i-bell"/></svg>
+          <h3>No alarms yet</h3>
+          <p>Create a repeating or one-time alarm with custom synthesized chimes.</p>
+          <button type="button" class="btn btn-primary" id="btn-alarm-empty-add">Create Alarm</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 4. STOPWATCH VIEW ═══ -->
+    <section class="view view-stopwatch" id="view-stopwatch" aria-label="Stopwatch">
+      <div class="centered-stage">
+        <div class="stage-eyebrow">Stopwatch</div>
+        <div class="stopwatch-display-wrap">
+          <div class="flip-clock flip-clock-lg" id="stopwatch-flip-clock"></div>
+          <div class="flip-ms-card" id="stopwatch-ms-card" aria-label="Milliseconds">
+            <span class="ms-half ms-top"></span>
+            <span class="ms-half ms-bottom"></span>
+            <span class="ms-digits" id="stopwatch-ms-digits">000</span>
+            <span class="ms-hinge"></span>
+          </div>
+        </div>
+
+        <div class="stage-controls">
+          <button type="button" class="btn btn-secondary btn-lg" id="sw-lap-btn" disabled>
+            <svg class="icon icon-xs"><use href="#i-flag"/></svg>
+            <span>Lap</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-lg btn-wide" id="sw-start-btn">
+            <svg class="icon icon-xs icon-play"><use href="#i-play"/></svg>
+            <svg class="icon icon-xs icon-pause"><use href="#i-pause"/></svg>
+            <span id="sw-start-label">Start</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-lg" id="sw-reset-btn" disabled>
+            <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="lap-panel" id="sw-lap-panel" hidden>
+          <div class="lap-panel-head">
+            <span class="lap-panel-title">Laps <span class="badge" id="sw-lap-count">0</span></span>
+            <button type="button" class="btn btn-text" id="sw-copy-laps">
+              <svg class="icon icon-xs"><use href="#i-copy"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="lap-list-head">
+            <span>Lap</span>
+            <span>Split</span>
+            <span>Total</span>
+          </div>
+          <div class="lap-list" id="sw-lap-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 5. COUNTDOWN TIMER VIEW ═══ -->
+    <section class="view view-timer" id="view-timer" aria-label="Countdown Timer">
+      <div class="centered-stage">
+        <div class="stage-eyebrow" id="timer-status-label">Countdown Timer</div>
+
+        <div class="timer-clock-wrap">
+          <div class="flip-clock flip-clock-lg" id="timer-flip-clock"></div>
+          <div class="progress-rail" aria-hidden="true">
+            <div class="progress-fill" id="timer-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="timer-setup" id="timer-setup">
+          <div class="time-setter-group">
+            <label class="time-setter">
+              <span>Hours</span>
+              <div class="stepper">
+                <button type="button" data-step="timer-h" data-dir="-1" aria-label="Decrease hours">−</button>
+                <input type="number" id="timer-input-h" min="0" max="99" value="0" aria-label="Hours" />
+                <button type="button" data-step="timer-h" data-dir="1" aria-label="Increase hours">+</button>
+              </div>
+            </label>
+            <label class="time-setter">
+              <span>Minutes</span>
+              <div class="stepper">
+                <button type="button" data-step="timer-m" data-dir="-1" aria-label="Decrease minutes">−</button>
+                <input type="number" id="timer-input-m" min="0" max="59" value="5" aria-label="Minutes" />
+                <button type="button" data-step="timer-m" data-dir="1" aria-label="Increase minutes">+</button>
+              </div>
+            </label>
+            <label class="time-setter">
+              <span>Seconds</span>
+              <div class="stepper">
+                <button type="button" data-step="timer-s" data-dir="-1" aria-label="Decrease seconds">−</button>
+                <input type="number" id="timer-input-s" min="0" max="59" value="0" aria-label="Seconds" />
+                <button type="button" data-step="timer-s" data-dir="1" aria-label="Increase seconds">+</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="timer-meta-row">
+            <input type="text" class="input input-compact" id="timer-label-input" maxlength="40" placeholder="Timer label (optional, e.g. Tea)" aria-label="Timer label" />
+            <select class="input input-compact" id="timer-sound-select" aria-label="Completion sound"></select>
+          </div>
+
+          <div class="preset-row" aria-label="Quick presets">
+            <button type="button" class="preset-chip" data-preset="60">1 min</button>
+            <button type="button" class="preset-chip" data-preset="180">3 min</button>
+            <button type="button" class="preset-chip is-active" data-preset="300">5 min</button>
+            <button type="button" class="preset-chip" data-preset="600">10 min</button>
+            <button type="button" class="preset-chip" data-preset="900">15 min</button>
+            <button type="button" class="preset-chip" data-preset="1500">25 min</button>
+            <button type="button" class="preset-chip" data-preset="1800">30 min</button>
+            <button type="button" class="preset-chip" data-preset="3600">1 hr</button>
+          </div>
+        </div>
+
+        <div class="stage-controls">
+          <button type="button" class="btn btn-secondary btn-lg" id="timer-add-min-btn" hidden>+1 min</button>
+          <button type="button" class="btn btn-primary btn-lg btn-wide" id="timer-start-btn">
+            <svg class="icon icon-xs icon-play"><use href="#i-play"/></svg>
+            <svg class="icon icon-xs icon-pause"><use href="#i-pause"/></svg>
+            <span id="timer-start-label">Start</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-lg" id="timer-reset-btn">
+            <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 6. POMODORO FOCUS VIEW ═══ -->
+    <section class="view view-focus" id="view-focus" aria-label="Pomodoro Focus">
+      <div class="centered-stage">
+        <div class="focus-mode-tabs" role="tablist" aria-label="Focus mode">
+          <button type="button" class="mode-tab is-active" data-focus-mode="focus">Focus</button>
+          <button type="button" class="mode-tab" data-focus-mode="short">Short Break</button>
+          <button type="button" class="mode-tab" data-focus-mode="long">Long Break</button>
+        </div>
+
+        <div class="focus-clock-wrap">
+          <div class="flip-clock flip-clock-lg" id="focus-flip-clock"></div>
+          <div class="progress-rail" aria-hidden="true">
+            <div class="progress-fill focus-fill" id="focus-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="focus-stats">
+          <div class="focus-cycle-dots" id="focus-cycle-dots" aria-label="Cycle progress"></div>
+          <span class="focus-counter-label" id="focus-counter-label">0 focus sessions completed today</span>
+        </div>
+
+        <div class="stage-controls">
+          <button type="button" class="btn btn-secondary btn-lg" id="focus-reset-btn">
+            <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+            <span>Reset</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-lg btn-wide" id="focus-start-btn">
+            <svg class="icon icon-xs icon-play"><use href="#i-play"/></svg>
+            <svg class="icon icon-xs icon-pause"><use href="#i-pause"/></svg>
+            <span id="focus-start-label">Start Focus</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-lg" id="focus-skip-btn">
+            <svg class="icon icon-xs"><use href="#i-skip"/></svg>
+            <span>Skip</span>
+          </button>
+        </div>
+
+        <div class="focus-config-card">
+          <div class="focus-config-head">
+            <span>Session Durations</span>
+            <label class="inline-switch">
+              <input type="checkbox" id="focus-auto-start" />
+              <span class="switch-track"></span>
+              <span class="switch-text">Auto-start next</span>
+            </label>
+          </div>
+          <div class="focus-duration-grid">
+            <label class="mini-field">
+              <span>Focus (min)</span>
+              <input type="number" class="input" id="focus-dur-focus" min="1" max="120" value="25" />
+            </label>
+            <label class="mini-field">
+              <span>Short Break</span>
+              <input type="number" class="input" id="focus-dur-short" min="1" max="60" value="5" />
+            </label>
+            <label class="mini-field">
+              <span>Long Break</span>
+              <input type="number" class="input" id="focus-dur-long" min="1" max="90" value="15" />
+            </label>
+            <label class="mini-field">
+              <span>Cycle Length</span>
+              <input type="number" class="input" id="focus-dur-rounds" min="2" max="12" value="4" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 7. SETTINGS VIEW ═══ -->
+    <section class="view view-panel" id="view-settings" aria-label="Settings">
+      <div class="panel-container">
+        <div class="panel-head">
+          <div>
+            <h1 class="panel-title">Settings</h1>
+            <p class="panel-subtitle">Customize your split-flap clock appearance, sizing, and behavior.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-reset-settings">
+            <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+            <span>Reset Defaults</span>
+          </button>
+        </div>
+
+        <!-- Live Preview Stage -->
+        <div class="settings-preview">
+          <span class="preview-label">Live Preview</span>
+          <div class="flip-clock flip-clock-preview" id="settings-preview-clock"></div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Theme & Style -->
+          <div class="settings-card">
+            <h2 class="settings-card-title">Theme &amp; Clock Style</h2>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Theme</strong>
+                <span>Switch between studio dark and daylight stone</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Theme">
+                <button type="button" data-setting-theme="dark">Dark</button>
+                <button type="button" data-setting-theme="light">Light</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <strong class="setting-block-label">Flip Clock Style</strong>
+              <div class="style-picker" id="style-picker">
+                <button type="button" class="style-card" data-setting-style="classic">
+                  <span class="style-swatch swatch-classic"><span>12</span></span>
+                  <span class="style-name">Classic</span>
+                </button>
+                <button type="button" class="style-card" data-setting-style="solari">
+                  <span class="style-swatch swatch-solari"><span>12</span></span>
+                  <span class="style-name">Solari</span>
+                </button>
+                <button type="button" class="style-card" data-setting-style="minimal">
+                  <span class="style-swatch swatch-minimal"><span>12</span></span>
+                  <span class="style-name">Minimal</span>
+                </button>
+                <button type="button" class="style-card" data-setting-style="brass">
+                  <span class="style-swatch swatch-brass"><span>12</span></span>
+                  <span class="style-name">Retro Brass</span>
+                </button>
+                <button type="button" class="style-card" data-setting-style="steel">
+                  <span class="style-swatch swatch-steel"><span>12</span></span>
+                  <span class="style-name">Steel</span>
+                </button>
+                <button type="button" class="style-card" data-setting-style="glass">
+                  <span class="style-swatch swatch-glass"><span>12</span></span>
+                  <span class="style-name">Liquid Glass</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Liquid Glass Optics</strong>
+                <span>Real WebGL refraction on the dock, cards &amp; buttons</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Liquid glass optics">
+                <button type="button" data-liquid="on">On</button>
+                <button type="button" data-liquid="off">Off</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Colors -->
+          <div class="settings-card">
+            <h2 class="settings-card-title">Custom Colors</h2>
+
+            <div class="color-row">
+              <div class="setting-info">
+                <strong>Background Color</strong>
+                <span>Stage canvas behind the clock</span>
+              </div>
+              <div class="color-controls">
+                <div class="swatch-strip" data-color-target="bgColor">
+                  <button type="button" class="dot-swatch" data-color="#0a0b0d" style="background:#0a0b0d" title="Obsidian"></button>
+                  <button type="button" class="dot-swatch" data-color="#11151d" style="background:#11151d" title="Midnight"></button>
+                  <button type="button" class="dot-swatch" data-color="#18130f" style="background:#18130f" title="Espresso"></button>
+                  <button type="button" class="dot-swatch" data-color="#eae7e0" style="background:#eae7e0" title="Warm Stone"></button>
+                  <button type="button" class="dot-swatch" data-color="#f4f5f7" style="background:#f4f5f7" title="Gallery White"></button>
+                </div>
+                <input type="color" class="color-picker" id="setting-bg-color" aria-label="Background color" />
+              </div>
+            </div>
+
+            <div class="color-row">
+              <div class="setting-info">
+                <strong>Card Color</strong>
+                <span>Split-flap number housing face</span>
+              </div>
+              <div class="color-controls">
+                <div class="swatch-strip" data-color-target="cardColor">
+                  <button type="button" class="dot-swatch" data-color="#17181b" style="background:#17181b" title="Matte Black"></button>
+                  <button type="button" class="dot-swatch" data-color="#21262f" style="background:#21262f" title="Slate"></button>
+                  <button type="button" class="dot-swatch" data-color="#2a1f1a" style="background:#2a1f1a" title="Walnut"></button>
+                  <button type="button" class="dot-swatch" data-color="#192a22" style="background:#192a22" title="British Green"></button>
+                  <button type="button" class="dot-swatch" data-color="#f4f1ea" style="background:#f4f1ea" title="Ivory"></button>
+                </div>
+                <input type="color" class="color-picker" id="setting-card-color" aria-label="Card color" />
+              </div>
+            </div>
+
+            <div class="color-row">
+              <div class="setting-info">
+                <strong>Digit Color</strong>
+                <span>Split-flap typography ink</span>
+              </div>
+              <div class="color-controls">
+                <div class="swatch-strip" data-color-target="digitColor">
+                  <button type="button" class="dot-swatch" data-color="#f2f1ed" style="background:#f2f1ed" title="Silk White"></button>
+                  <button type="button" class="dot-swatch" data-color="#f3c46b" style="background:#f3c46b" title="Solari Amber"></button>
+                  <button type="button" class="dot-swatch" data-color="#7cd4fd" style="background:#7cd4fd" title="Ice Cyan"></button>
+                  <button type="button" class="dot-swatch" data-color="#9fe2a8" style="background:#9fe2a8" title="Watch Lume"></button>
+                  <button type="button" class="dot-swatch" data-color="#1a1a1c" style="background:#1a1a1c" title="Charcoal Ink"></button>
+                </div>
+                <input type="color" class="color-picker" id="setting-digit-color" aria-label="Digit color" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Size & Spacing -->
+          <div class="settings-card">
+            <h2 class="settings-card-title">Scale &amp; Layout</h2>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <strong>Clock Size</strong>
+                <span class="mono-val" id="val-clock-size">100%</span>
+              </div>
+              <input type="range" class="slider" id="setting-clock-size" min="55" max="135" step="5" value="100" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <strong>Card Spacing</strong>
+                <span class="mono-val" id="val-card-spacing">20px</span>
+              </div>
+              <input type="range" class="slider" id="setting-card-spacing" min="6" max="54" step="2" value="20" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Time Format</strong>
+                <span>12-hour or 24-hour display</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Time format">
+                <button type="button" data-setting-format="12">12H</button>
+                <button type="button" data-setting-format="24">24H</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Clock Position &amp; Size</strong>
+                <span id="clock-layout-summary">Drag the clock on the Clock view or use its 8 handles to resize</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-clock-layout" title="Reset clock position and size">
+                <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+                <span>Reset Layout</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Performance & Glass -->
+          <div class="settings-card">
+            <h2 class="settings-card-title">Performance &amp; Glass</h2>
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Rendering Mode</strong>
+                <span>Auto adapts glass blur and effects when frame rate drops below 42 FPS</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Rendering performance">
+                <button type="button" data-setting-perf="auto">Auto</button>
+                <button type="button" data-setting-perf="quality">Quality</button>
+                <button type="button" data-setting-perf="lite">Lite</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Measured Frame Rate</strong>
+                <span id="perf-fps-readout">Measuring...</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Performance diagnostics">
+                <button type="button" data-perf-action="reset">Reset Stats</button>
+              </div>
+            </div>
+            <div class="wp-form-hint">Lite mode removes backdrop blur layers, disables the WebGL optics pass and reduces background animation cadence while keeping the glass colors and layout. Windows and Android live wallpapers keep their own adaptive governor.</div>
+          </div>
+
+          <!-- Display & Sound -->
+          <div class="settings-card">
+            <h2 class="settings-card-title">Display &amp; Controls</h2>
+
+            <label class="toggle-row">
+              <span class="setting-info"><strong>Show Seconds</strong><span>Display animated seconds flip card</span></span>
+              <input type="checkbox" id="setting-show-seconds" />
+              <span class="switch-track"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="setting-info"><strong>Show Date &amp; Weekday</strong><span>Display current date beneath the clock</span></span>
+              <input type="checkbox" id="setting-show-date" />
+              <span class="switch-track"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="setting-info"><strong>Show AM / PM</strong><span>Show meridiem badge in 12-hour mode</span></span>
+              <input type="checkbox" id="setting-show-ampm" />
+              <span class="switch-track"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="setting-info"><strong>Show Dividers</strong><span>Display subtle recessed dots between cards</span></span>
+              <input type="checkbox" id="setting-show-colons" />
+              <span class="switch-track"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="setting-info"><strong>Mechanical Flip Sound</strong><span>Soft physical tick as cards flip</span></span>
+              <input type="checkbox" id="setting-tick-sound" />
+              <span class="switch-track"></span>
+            </label>
+
+            <div class="action-row">
+              <button type="button" class="btn btn-secondary" id="btn-settings-fullscreen">
+                <svg class="icon icon-xs"><use href="#i-expand"/></svg>
+                <span>Fullscreen</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-settings-minimal">
+                <svg class="icon icon-xs"><use href="#i-minimal"/></svg>
+                <span>Minimal Mode</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shortcuts-strip">
+          <span class="shortcut"><kbd>1</kbd>–<kbd>9</kbd> Views</span>
+          <span class="shortcut"><kbd>Space</kbd> Start / Pause</span>
+          <span class="shortcut"><kbd>L</kbd> Lap</span>
+          <span class="shortcut"><kbd>R</kbd> Reset</span>
+          <span class="shortcut"><kbd>S</kbd> Seconds</span>
+          <span class="shortcut"><kbd>T</kbd> Theme</span>
+          <span class="shortcut"><kbd>M</kbd> Minimal</span>
+          <span class="shortcut"><kbd>F</kbd> Fullscreen</span>
+        </div>
+
+        <!-- ═══ WEATHER & EFFECTS SECTION ═══ -->
+        <section class="wx-section" id="weather-settings-section" aria-labelledby="wx-section-title">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="wx-section-title">Weather &amp; Effects</h2>
+              <p class="panel-subtitle">Interactive atmospheric particles, liquid window rain, lightning, fog, and custom wallpaper layering.</p>
+            </div>
+            <div class="world-toolbar">
+              <label class="inline-switch wx-master-switch">
+                <input type="checkbox" id="wx-enabled" checked />
+                <span class="switch-track"></span>
+                <span class="switch-text">Effects Enabled</span>
+              </label>
+              <button type="button" class="btn btn-ghost" id="btn-wx-reset">
+                <svg class="icon icon-xs"><use href="#i-reset"/></svg>
+                <span>Reset Effects</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Real-Time Interactive Effect Preview -->
+          <div class="wx-preview-stage">
+            <canvas class="wx-preview-canvas" id="wx-preview-canvas"></canvas>
+            <span class="preview-label" id="wx-preview-label">Live Preview · Effects Disabled</span>
+            <span class="wx-preview-hint">Move or click inside preview to test cursor physics</span>
+          </div>
+
+          <!-- Primary Effect Selector (all 18 presets) -->
+          <div class="settings-card">
+            <h3 class="settings-card-title">Primary Weather Preset (1 at a time)</h3>
+            <div class="wx-preset-grid" id="wx-preset-grid" role="group" aria-label="Weather effect presets"></div>
+
+            <div class="wx-secondary-block">
+              <strong class="setting-block-label">Compatible Secondary Layers</strong>
+              <span class="wx-secondary-hint">Combine subtle overlays on top of your primary weather preset.</span>
+              <div class="preset-row wx-secondary-row" id="wx-secondary-row"></div>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Physics & Atmosphere Sliders -->
+            <div class="settings-card">
+              <h3 class="settings-card-title">Physics &amp; Atmosphere</h3>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Intensity / Density</strong><span class="mono-val" id="val-wx-intensity">72%</span></div>
+                <input type="range" class="slider" id="wx-intensity" min="0.1" max="1.5" step="0.02" value="0.72" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Animation Speed</strong><span class="mono-val" id="val-wx-speed">1.0×</span></div>
+                <input type="range" class="slider" id="wx-speed" min="0.3" max="2.0" step="0.1" value="1.0" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Particle / Droplet Size</strong><span class="mono-val" id="val-wx-size">1.0×</span></div>
+                <input type="range" class="slider" id="wx-size" min="0.5" max="1.8" step="0.1" value="1.0" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Wind Strength</strong><span class="mono-val" id="val-wx-wind">30%</span></div>
+                <input type="range" class="slider" id="wx-wind" min="0" max="1.5" step="0.05" value="0.3" />
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info"><strong>Wind Direction</strong><span>Flow left, gentle drift, or right</span></div>
+                <div class="segmented" role="group" aria-label="Wind direction">
+                  <button type="button" data-wx-wind-dir="-1">Left</button>
+                  <button type="button" data-wx-wind-dir="0">Auto</button>
+                  <button type="button" data-wx-wind-dir="1">Right</button>
+                </div>
+              </div>
+
+              <div id="wx-storm-controls" hidden>
+                <div class="slider-row">
+                  <div class="slider-head"><strong>Lightning Frequency</strong><span class="mono-val" id="val-wx-lightning-freq">0.50×</span></div>
+                  <input type="range" class="slider" id="wx-lightning-freq" min="0.15" max="1.5" step="0.05" value="0.5" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><strong>Screen Flash Brightness</strong><span class="mono-val" id="val-wx-flash">45%</span></div>
+                  <input type="range" class="slider" id="wx-flash" min="0" max="1" step="0.05" value="0.45" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Interaction, Visuals & Sound -->
+            <div class="settings-card">
+              <h3 class="settings-card-title">Interaction, Optics &amp; Sound</h3>
+
+              <label class="toggle-row">
+                <span class="setting-info"><strong>Cursor &amp; Touch Physics</strong><span>React smoothly to pointer movement &amp; taps</span></span>
+                <input type="checkbox" id="wx-cursor-interact" checked />
+                <span class="switch-track"></span>
+              </label>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Cursor Reaction Strength</strong><span class="mono-val" id="val-wx-cursor-strength">85%</span></div>
+                <input type="range" class="slider" id="wx-cursor-strength" min="0" max="1.5" step="0.05" value="0.85" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Effect Softness (Blur)</strong><span class="mono-val" id="val-wx-blur">0px</span></div>
+                <input type="range" class="slider" id="wx-blur" min="0" max="10" step="0.5" value="0" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><strong>Effect Opacity</strong><span class="mono-val" id="val-wx-opacity">90%</span></div>
+                <input type="range" class="slider" id="wx-opacity" min="0.1" max="1" step="0.02" value="0.9" />
+              </div>
+
+              <label class="toggle-row">
+                <span class="setting-info"><strong>Ambient Weather Sound</strong><span>Synthesized rain, wind, drips &amp; thunder</span></span>
+                <input type="checkbox" id="wx-sound" />
+                <span class="switch-track"></span>
+              </label>
+
+              <label class="toggle-row">
+                <span class="setting-info"><strong>Override Reduced Motion</strong><span>Play animations even if OS prefers reduced</span></span>
+                <input type="checkbox" id="wx-force-motion" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Custom Wallpaper & Layer Blending -->
+          <div class="settings-card">
+            <div class="wx-wp-head">
+              <div>
+                <h3 class="settings-card-title" style="margin-bottom:4px">Custom Wallpaper Layer</h3>
+                <p class="panel-subtitle" id="wp-status-text">Upload a mountain, city, forest, or night-sky image</p>
+              </div>
+              <div class="world-toolbar">
+                <input type="file" id="wp-file-input" accept="image/*" hidden />
+                <button type="button" class="btn btn-primary" id="btn-wp-upload">
+                  <svg class="icon icon-xs"><use href="#i-plus"/></svg>
+                  <span>Upload Wallpaper</span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="btn-wp-remove" hidden>Remove</button>
+              </div>
+            </div>
+
+            <div class="wx-wp-grid">
+              <div class="wx-wp-col">
+                <label class="toggle-row">
+                  <span class="setting-info"><strong>Show Wallpaper</strong><span>Layer uploaded photo beneath weather effects</span></span>
+                  <input type="checkbox" id="wp-enabled" />
+                  <span class="switch-track"></span>
+                </label>
+                <label class="toggle-row">
+                  <span class="setting-info"><strong>Depth Parallax</strong><span>Subtle 3D photo shift with cursor movement</span></span>
+                  <input type="checkbox" id="wp-parallax" checked />
+                  <span class="switch-track"></span>
+                </label>
+                <label class="toggle-row">
+                  <span class="setting-info"><strong>Cursor Light Halo</strong><span>Soft ambient illumination following pointer</span></span>
+                  <input type="checkbox" id="wp-cursor-light" checked />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="wx-wp-col">
+                <div class="slider-row">
+                  <div class="slider-head"><strong>Background Overlay Tint</strong><span class="mono-val" id="val-wp-opacity">48%</span></div>
+                  <input type="range" class="slider" id="wp-opacity" min="0" max="0.88" step="0.02" value="0.48" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><strong>Wallpaper Blur</strong><span class="mono-val" id="val-wp-blur">0px</span></div>
+                  <input type="range" class="slider" id="wp-blur" min="0" max="20" step="1" value="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    <!-- ═══ 8. WIDGETS VIEW ═══ -->
+    <section class="view view-widgets" id="view-widgets" aria-label="Widgets">
+      <div class="wg-toolbar" id="wg-toolbar" role="toolbar" aria-label="Widget tools">
+        <button type="button" class="pill-toggle is-active" data-wg-open="library" title="Widget library">
+          <svg class="icon"><use href="#i-grid"/></svg>
+          <span class="wg-btn-text">Library</span>
+        </button>
+        <button type="button" class="pill-toggle" data-wg-open="mine" title="My widgets">
+          <svg class="icon"><use href="#i-edit"/></svg>
+          <span class="wg-btn-text">My Widgets</span>
+          <span class="wg-count" id="wg-active-count">0</span>
+        </button>
+        <button type="button" class="pill-toggle" data-wg-open="appearance" title="Widget style">
+          <svg class="icon"><use href="#i-eye"/></svg>
+          <span class="wg-btn-text">Style</span>
+        </button>
+        <button type="button" class="pill-toggle" data-wg-action="tidy" title="Tidy layout">
+          <svg class="icon"><use href="#i-star"/></svg>
+          <span class="wg-btn-text">Tidy</span>
+        </button>
+      </div>
+      <div class="nw-panel" id="native-widgets-panel" aria-label="Native desktop and home screen widgets"></div>
+      <div class="wg-stage">
+        <div class="wg-board" id="wg-board" data-wg-theme="clear"></div>
+        <div class="wg-empty" id="wg-empty" hidden>
+          <div class="wg-empty-card">
+            <h3>Build your glass board</h3>
+            <p>Add clock, performance and productivity widgets. Drag to arrange, resize from the corner, and your layout is saved automatically.</p>
+            <button type="button" class="wg-btn is-primary" data-wg-open="library">
+              <svg class="icon"><use href="#i-plus"/></svg>
+              <span>Open Widget Library</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="wg-scrim" id="wg-scrim" hidden></div>
+      <aside class="wg-drawer is-closed" id="wg-drawer" aria-label="Widget panel" hidden>
+        <div class="wg-drawer-head">
+          <div class="wg-drawer-top">
+            <h2 class="wg-drawer-title" id="wg-drawer-title">Widgets</h2>
+            <button type="button" class="icon-btn" id="wg-drawer-close" aria-label="Close widget panel">
+              <svg class="icon"><use href="#i-close"/></svg>
+            </button>
+          </div>
+          <div class="wg-tabs" role="tablist" aria-label="Widget panels">
+            <button type="button" class="wg-tab is-active" role="tab" data-wg-tab="library">Library</button>
+            <button type="button" class="wg-tab" role="tab" data-wg-tab="mine">My Widgets</button>
+            <button type="button" class="wg-tab" role="tab" data-wg-tab="edit">Customize</button>
+            <button type="button" class="wg-tab" role="tab" data-wg-tab="appearance">Style</button>
+          </div>
+        </div>
+        <div class="wg-drawer-body">
+          <div class="wg-panel" data-wg-panel="library"></div>
+          <div class="wg-panel" data-wg-panel="mine" hidden></div>
+          <div class="wg-panel" data-wg-panel="edit" hidden></div>
+          <div class="wg-panel" data-wg-panel="appearance" hidden></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ═══ 9. LIVE WALLPAPER VIEW ═══ -->
+    <section class="view view-wallpaper" id="view-wallpaper" aria-label="Live Wallpaper">
+      <div class="wp-wrap">
+        <header class="panel-head wp-head">
+          <div>
+            <h1 class="panel-title">Live Wallpaper</h1>
+            <p class="panel-subtitle">Craft a living clock wallpaper with your background image, atmosphere effects and clock style — preview it in motion and apply it to your device.</p>
+          </div>
+          <div class="wp-head-chips">
+            <span class="wg-chip is-accent" id="wp-host-chip">Web Preview</span>
+            <span class="wg-chip" id="wp-save-state">Saved</span>
+            <span class="wg-chip wp-telemetry-chip" id="wp-chip-tier">Engine checking</span>
+            <span class="wg-chip wp-telemetry-chip" id="wp-chip-fps">-- FPS</span>
+            <button type="button" class="wg-chip wp-version-pill" id="wp-version-pill" title="What's new in SPLIT 1.0">v1.0 &middot; Rust Core</button>
+          </div>
+        </header>
+
+        <div class="wp-studio-tabs" id="wp-tabs" role="tablist" aria-label="Wallpaper studio sections">
+          <button type="button" class="wp-tab is-active" role="tab" data-wp-tab="wallpaper" aria-selected="true">Wallpaper</button>
+          <button type="button" class="wp-tab" role="tab" data-wp-tab="playlists" aria-selected="false">Library &amp; Playlists</button>
+          <button type="button" class="wp-tab" role="tab" data-wp-tab="preferences" aria-selected="false">Preferences</button>
+          <button type="button" class="wp-tab" role="tab" data-wp-tab="desktop" aria-selected="false">Desktop Tools</button>
+          <button type="button" class="wp-tab" role="tab" data-wp-tab="widgets" aria-selected="false">Widgets</button>
+        </div>
+
+        <div class="wp-grid">
+          <div class="wp-stage-col">
+            <div class="wp-preview" id="wp-preview" aria-label="Live wallpaper preview">
+              <canvas class="wp-canvas" id="wp-canvas"></canvas>
+              <div class="wp-clock-drag" id="wp-clock-drag" hidden>
+                <span class="wp-clock-drag-hint"><svg class="icon icon-xs"><use href="#i-move"/></svg> Drag clock</span>
+                <button type="button" class="wp-clock-resize" data-wp-clock-resize title="Drag to resize clock" aria-label="Drag to resize clock"></button>
+              </div>
+              <div class="wp-preview-tag"><span class="wg-dot is-ok"></span> <span id="wp-preview-state">Live Preview</span></div>
+              <div class="wp-stage-overlay" id="wp-stage-overlay">
+                <button type="button" class="wp-stage-btn" id="wp-btn-prev" title="Previous wallpaper (Ctrl+Alt+Left)" aria-label="Previous wallpaper"><svg class="icon icon-xs"><use href="#i-chevron-left"/></svg></button>
+                <button type="button" class="wp-stage-btn" id="wp-btn-pause" title="Pause / resume (Ctrl+Alt+P)" aria-label="Pause or resume wallpaper"><svg class="icon icon-xs"><use href="#i-pause"/></svg></button>
+                <button type="button" class="wp-stage-btn" id="wp-btn-next" title="Next wallpaper (Ctrl+Alt+Right)" aria-label="Next wallpaper"><svg class="icon icon-xs"><use href="#i-chevron-right"/></svg></button>
+              </div>
+              <div class="wp-stage-stats" id="wp-stats">Rust engine loading</div>
+            </div>
+            <div class="wp-actions">
+              <button type="button" class="btn btn-secondary" id="wp-btn-preview">
+                <svg class="icon icon-xs"><use href="#i-eye"/></svg>
+                <span>Fullscreen Preview</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="wp-btn-apply">
+                <svg class="icon icon-xs"><use href="#i-check"/></svg>
+                <span id="wp-apply-label">Apply Wallpaper</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="wp-btn-snapshot">
+                <svg class="icon icon-xs"><use href="#i-download"/></svg>
+                <span>Snapshot PNG</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="wp-btn-stop" hidden>
+                <svg class="icon icon-xs"><use href="#i-close"/></svg>
+                <span>Stop &amp; Restore</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="wp-btn-mute" title="Mute wallpaper audio (Ctrl+Alt+M)">
+                <svg class="icon icon-xs"><use href="#i-volume"/></svg>
+                <span>Mute Audio</span>
+              </button>
+            </div>
+            <p class="wp-apply-msg" id="wp-apply-msg" aria-live="polite"></p>
+            <div class="wp-native-row" id="wp-native-row"></div>
+          </div>
+          <div class="wp-controls" id="wp-controls"></div>
+        </div>
+
+        <div class="wp-presets-block">
+          <div class="wp-presets-head">
+            <div>
+              <h2 class="panel-title wp-presets-title">Saved Wallpaper Presets</h2>
+              <p class="panel-subtitle">Keep several looks and switch between them at any time.</p>
+            </div>
+            <div class="wp-preset-save">
+              <input type="text" class="input wp-preset-input" id="wp-preset-name" maxlength="28" placeholder="Preset name" aria-label="Preset name" />
+              <button type="button" class="btn btn-secondary" id="wp-add-preset">
+                <svg class="icon icon-xs"><use href="#i-plus"/></svg>
+                <span>Save Current</span>
+              </button>
+            </div>
+          </div>
+          <div class="wp-presets" id="wp-presets"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. CALENDAR VIEW -->
+    <section class="view view-panel view-calendar" id="view-calendar" aria-label="Calendar">
+      <div class="panel-container cal-wrap">
+        <div class="panel-head cal-head">
+          <div>
+            <h1 class="panel-title">Calendar</h1>
+            <p class="panel-subtitle">Month, week, day and year views with events, reminders, recurring schedules, categories, multiple calendars and notes. Stored locally on this device.</p>
+          </div>
+          <div class="cal-head-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="cal-today">Today</button>
+            <button type="button" class="icon-btn" id="cal-prev" title="Previous" aria-label="Previous"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+            <button type="button" class="icon-btn" id="cal-next" title="Next" aria-label="Next"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+            <button type="button" class="btn btn-primary btn-sm" id="cal-new-event"><svg class="icon icon-xs"><use href="#i-plus"/></svg><span>New Event</span></button>
+          </div>
+        </div>
+        <div class="cal-toolbar">
+          <div class="cal-period-nav">
+            <h2 class="cal-period-title" id="cal-period-title"></h2>
+            <div class="segmented cal-view-seg" role="group" aria-label="Calendar view">
+              <button type="button" data-cal-view="month">Month</button>
+              <button type="button" data-cal-view="week">Week</button>
+              <button type="button" data-cal-view="day">Day</button>
+              <button type="button" data-cal-view="year">Year</button>
+            </div>
+          </div>
+          <div class="cal-tools">
+            <div class="search-wrap cal-search-wrap">
+              <svg class="icon icon-xs search-icon"><use href="#i-search"/></svg>
+              <input type="search" class="input search-input" id="cal-search" placeholder="Search events, notes..." autocomplete="off" aria-label="Search calendar" />
+            </div>
+            <select class="wg-select cal-cat-filter" id="cal-cat-filter" aria-label="Filter by category"><option value="all">All categories</option></select>
+            <button type="button" class="btn btn-ghost btn-sm" id="cal-export-ics" title="Export events as iCalendar file">Export ICS</button>
+            <label class="btn btn-ghost btn-sm cal-import-label" title="Import an .ics file">Import ICS<input type="file" id="cal-import-ics" accept=".ics,text/calendar" hidden /></label>
+          </div>
+        </div>
+        <div class="cal-layout">
+          <div class="cal-main">
+            <div class="cal-surface" id="cal-surface"></div>
+          </div>
+          <aside class="cal-side">
+            <div class="cal-card">
+              <div class="cal-card-head"><h3>Calendars</h3><button type="button" class="wg-btn is-sm" id="cal-add-calendar"><svg class="icon icon-xs"><use href="#i-plus"/></svg><span>Add</span></button></div>
+              <div id="cal-calendars-list" class="cal-cal-list"></div>
+            </div>
+            <div class="cal-card">
+              <div class="cal-card-head"><h3>Upcoming</h3><span class="wg-chip" id="cal-upcoming-count">0</span></div>
+              <div id="cal-upcoming" class="cal-upcoming"></div>
+            </div>
+            <div class="cal-card">
+              <div class="cal-card-head"><h3>Notes</h3><span class="wg-chip" id="cal-notes-state">Saved</span></div>
+              <textarea id="cal-notes" class="wg-input cal-notes" rows="5" maxlength="4000" placeholder="Notes for this month, reminders, ideas..."></textarea>
+            </div>
+          </aside>
+        </div>
+        <div class="cal-reminder-banner" id="cal-reminder-banner" hidden role="alert">
+          <div><strong id="cal-reminder-title">Reminder</strong><span id="cal-reminder-text"></span></div>
+          <div class="cal-reminder-actions"><button type="button" class="wg-btn is-sm" id="cal-reminder-snooze">Snooze 5m</button><button type="button" class="wg-btn is-sm is-primary" id="cal-reminder-dismiss">Dismiss</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. CLOCK DESIGN LIBRARY VIEW -->
+    <section class="view view-panel view-designs" id="view-designs" aria-label="Clock Design Library">
+      <div class="panel-container ds-wrap">
+        <div class="panel-head ds-head">
+          <div>
+            <h1 class="panel-title">Clock Design Library</h1>
+            <p class="panel-subtitle">Thousands of genuine, generated clock themes built from templates, palettes, typefaces and surfaces. Search, favorite, customize, then apply to your flip clock or export as a theme file.</p>
+          </div>
+          <div class="ds-head-actions">
+            <span class="wg-chip is-accent" id="ds-count-chip">0 designs</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="ds-export"><svg class="icon icon-xs"><use href="#i-download"/></svg><span>Export</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ds-import-btn"><svg class="icon icon-xs"><use href="#i-upload"/></svg><span>Import</span></button>
+            <input type="file" id="ds-import-file" accept="application/json,.json" hidden />
+            <button type="button" class="btn btn-primary btn-sm" id="ds-random"><svg class="icon icon-xs"><use href="#i-refresh"/></svg><span>Surprise Me</span></button>
+          </div>
+        </div>
+        <div class="ds-active-bar" id="ds-active-bar"></div>
+        <div class="ds-toolbar">
+          <div class="search-wrap ds-search-wrap">
+            <svg class="icon icon-xs search-icon"><use href="#i-search"/></svg>
+            <input type="search" class="input search-input" id="ds-search" placeholder="Search thousands of designs by name, template, palette, font, or tag..." autocomplete="off" aria-label="Search clock designs" />
+          </div>
+          <div class="ds-cats" id="ds-cats" role="group" aria-label="Design categories"></div>
+          <button type="button" class="wg-btn is-sm ds-fav-toggle" id="ds-fav-toggle" aria-pressed="false"><svg class="icon icon-xs"><use href="#i-star"/></svg><span>Favorites</span></button>
+        </div>
+        <div class="ds-layout">
+          <div class="ds-browser">
+            <div class="ds-grid" id="ds-grid"></div>
+            <div class="ds-empty" id="ds-empty" hidden>No designs match this search. Try another keyword or clear the filters.</div>
+            <div class="ds-more-wrap"><button type="button" class="btn btn-secondary" id="ds-load-more">Load more designs</button><span id="ds-result-info" class="ds-result-info"></span></div>
+          </div>
+          <aside class="ds-side">
+            <div class="ds-side-card" id="ds-customizer"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ MODAL: ADD CITY (WORLD CLOCK) ═══ -->
+  <div class="modal-backdrop" id="modal-city" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-city-title">
+      <div class="modal-head">
+        <h2 id="modal-city-title">Add City or Timezone</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-city" aria-label="Close">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <div class="search-wrap">
+        <svg class="icon icon-xs search-icon"><use href="#i-search"/></svg>
+        <input type="search" class="input search-input" id="city-search-input" placeholder="Search city, country, or timezone (e.g. Tokyo, UTC, America/Chicago)..." autocomplete="off" />
+      </div>
+      <div class="city-results" id="city-search-results"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: CREATE / EDIT ALARM ═══ -->
+  <div class="modal-backdrop" id="modal-alarm" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="modal-alarm-title">
+      <div class="modal-head">
+        <h2 id="modal-alarm-title">New Alarm</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-alarm" aria-label="Close">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <form id="alarm-form" class="alarm-form">
+        <input type="hidden" id="alarm-edit-id" />
+
+        <div class="alarm-time-picker">
+          <input type="time" class="alarm-time-input" id="alarm-time-input" required value="07:00" />
+        </div>
+
+        <label class="field">
+          <span>Label</span>
+          <input type="text" class="input" id="alarm-label-input" maxlength="40" placeholder="Morning Alarm" />
+        </label>
+
+        <div class="field">
+          <span>Repeat</span>
+          <div class="weekday-picker" id="alarm-weekday-picker">
+            <button type="button" data-day="0" aria-pressed="false">S</button>
+            <button type="button" data-day="1" aria-pressed="false">M</button>
+            <button type="button" data-day="2" aria-pressed="false">T</button>
+            <button type="button" data-day="3" aria-pressed="false">W</button>
+            <button type="button" data-day="4" aria-pressed="false">T</button>
+            <button type="button" data-day="5" aria-pressed="false">F</button>
+            <button type="button" data-day="6" aria-pressed="false">S</button>
+          </div>
+          <small class="field-hint" id="alarm-repeat-hint">Rings once</small>
+        </div>
+
+        <div class="field-row">
+          <label class="field field-grow">
+            <span>Alarm Sound</span>
+            <select class="input" id="alarm-sound-select"></select>
+          </label>
+          <button type="button" class="btn btn-secondary field-btn" id="btn-preview-alarm-sound">
+            <svg class="icon icon-xs"><use href="#i-volume"/></svg>
+            <span>Test</span>
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Snooze Duration</span>
+          <select class="input" id="alarm-snooze-select">
+            <option value="5">5 minutes</option>
+            <option value="10" selected>10 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-alarm">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-alarm">Save Alarm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ FULLSCREEN RINGING OVERLAY (Alarm / Timer / Focus) ═══ -->
+  <div class="ring-overlay" id="ring-overlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="ring-title">
+    <div class="ring-content">
+      <div class="ring-pulse-badge" id="ring-kind-label">Alarm</div>
+      <div class="ring-time" id="ring-time-display">07:00</div>
+      <h2 class="ring-title" id="ring-title">Morning Alarm</h2>
+      <div class="ring-actions" id="ring-actions">
+        <button type="button" class="btn btn-secondary btn-xl" id="ring-snooze-btn">Snooze 10m</button>
+        <button type="button" class="btn btn-primary btn-xl" id="ring-dismiss-btn">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: WHAT'S NEW / CHANGELOG -->
+  <div class="modal-backdrop" id="modal-changelog" hidden>
+    <div class="modal modal-wp-changelog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+      <div class="modal-head">
+        <h2 id="changelog-title">What&rsquo;s New in SPLIT 1.0</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-changelog" aria-label="Close">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <div class="wp-changelog-body">
+        <div class="wp-changelog-hero">
+          <span class="wg-chip is-accent">Rust Core</span>
+          <span class="wg-chip">Glassmorphism Studio</span>
+          <span class="wg-chip">Low-End Optimized</span>
+        </div>
+        <h3>Live Wallpaper Engine</h3>
+        <ul>
+          <li>Local video (MP4, M4V, MOV, WebM, MKV, AVI, WMV where the platform decoder supports it), animated GIF and up to 8K still images.</li>
+          <li>Smooth crossfade transitions (Off / 300 ms / 500 ms / 1 s), playback speed 0.10x&ndash;4.00x, frame-rate caps and framing modes (Fill / Fit / Stretch / Center).</li>
+          <li>Hardware picture controls: brightness, contrast, saturation, hue and sharpness with instant reset.</li>
+          <li>Mixed-media playlists with 10 s&ndash;24 h rotation, favorites/pinned filters, 64-item library and non-destructive offline optimizer.</li>
+          <li>WASAPI/video audio controls with auto-mute on fullscreen and best-effort auto-mute on other audio.</li>
+          <li>Windows multi-display modes (Per-Monitor / Duplicate / Span), Apply, Pause/Resume with frame hold, and Stop &amp; restore.</li>
+        </ul>
+        <h3>Wallpaper Clock Optimization</h3>
+        <ul>
+          <li>Off / Auto / Low Power / Balanced / Quality profiles. Clock layer is cached and repainted only when time fields change; static clocks redraw once per second (or once per minute when seconds are hidden).</li>
+          <li>Adaptive Governor classifies Modern / Standard / Legacy hardware and scales render resolution, FPS, effects density, HUD refresh and crossfade automatically.</li>
+          <li>Pause on hidden/occluded tabs, battery-saver policy, pre-unlock frame-0 boot priming, and live FPS / skipped-frame telemetry.</li>
+        </ul>
+        <h3>Desktop Tools &amp; Widgets</h3>
+        <ul>
+          <li>Taskbar Styler overlay (Clear / Pill / Split / Shelf / Prism HUD), translucent Start Menu launcher (Clear / Glass / Prism), live CPU/RAM/GPU/NET/SSD HUD and Liquid-Glass Radial App Wheel with 5 universal defaults.</li>
+          <li>31+ glass widgets: clocks (serif, split, pill, word, Nothing dot-matrix), system telemetry, audio visualizers, launch dock, spotlight and media controls.</li>
+        </ul>
+        <h3>Rust Rewrite</h3>
+        <ul>
+          <li>Windows shell rebuilt in Rust with WebView2 instead of bundling Electron/Chromium &mdash; dramatically smaller installer and lower idle memory.</li>
+          <li>Shared pure-Rust optimization core compiled natively and to WebAssembly so HTML, APK and EXE run the same adaptive/clock optimizer logic.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notice -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Floating Glass Mode Dock (bottom) -->
+  <footer class="dock-wrap" id="dock-wrap">
+    <nav class="main-nav" aria-label="Primary navigation">
+      <span class="dock-thumb" id="dock-thumb" aria-hidden="true"></span>
+      <button type="button" class="nav-btn is-active" data-nav="clock" title="Clock (1)">
+        <svg class="icon"><use href="#i-clock"/></svg>
+        <span>Clock</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="world" title="World Clock (2)">
+        <svg class="icon"><use href="#i-globe"/></svg>
+        <span>World</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="alarm" title="Alarm (3)">
+        <svg class="icon"><use href="#i-bell"/></svg>
+        <span>Alarm</span>
+        <span class="nav-dot" id="nav-alarm-dot" hidden></span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="stopwatch" title="Stopwatch (4)">
+        <svg class="icon"><use href="#i-stopwatch"/></svg>
+        <span>Stopwatch</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="timer" title="Timer (5)">
+        <svg class="icon"><use href="#i-timer"/></svg>
+        <span>Timer</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="focus" title="Focus (6)">
+        <svg class="icon"><use href="#i-focus"/></svg>
+        <span>Focus</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="settings" title="Settings (7)">
+        <svg class="icon"><use href="#i-settings"/></svg>
+        <span>Settings</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="widgets" title="Widgets (8)">
+        <svg class="icon"><use href="#i-grid"/></svg>
+        <span>Widgets</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="wallpaper" title="Live Wallpaper (9)">
+        <svg class="icon"><use href="#i-wallpaper"/></svg>
+        <span>Wallpaper</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="calendar" title="Calendar (0)">
+        <svg class="icon"><use href="#i-calendar"/></svg>
+        <span>Calendar</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="designs" title="Clock Designs (D)">
+        <svg class="icon"><use href="#i-palette"/></svg>
+        <span>Designs</span>
+      </button>
+    </nav>
+  </footer>
+
+  <script src="script.js" defer></script>
+  <script src="spatial.js" defer></script>
+  <script src="weather.js" defer></script>
+  <script src="engine-wasm.js" defer></script>
+  <script src="widgets.js" defer></script>
+  <script src="extra-widgets.js" defer></script>
+  <script src="clock-studio.js" defer></script>
+  <script src="calendar.js" defer></script>
+  <script src="native-widgets.js" defer></script>
+  <script src="liquid-glass.js" defer></script>
+</body>
+</html>

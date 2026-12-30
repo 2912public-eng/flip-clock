@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the app backdrop / window colour (#050d14) -->
+    <color name="app_bg">#050D14</color>
+    <!-- Adaptive launcher icon background -->
+    <color name="ic_launcher_background">#0A1620</color>
+</resources>

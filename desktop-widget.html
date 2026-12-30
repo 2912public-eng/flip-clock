@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-kind="clock">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPLIT Widget</title>
+  <link rel="stylesheet" href="desktop-widget.css" />
+</head>
+<body>
+  <main class="w-card" id="w-card">
+    <header class="w-drag" id="w-drag" title="Drag to move widget">
+      <span class="w-brand" id="w-brand">SPLIT</span>
+      <span class="w-drag-hint">Drag</span>
+      <span class="w-grip" aria-hidden="true">::::</span>
+    </header>
+    <section class="w-clock-wrap" id="w-clock-wrap" hidden>
+      <div class="w-clock" id="w-clock" aria-live="off"></div>
+      <div class="w-date" id="w-date"></div>
+      <div class="w-foot" id="w-foot"><span class="w-dot" id="w-dot"></span><span id="w-design">Flip Clock</span></div>
+    </section>
+    <section class="w-cal-wrap" id="w-cal-wrap" hidden>
+      <div class="w-cal-head">
+        <div class="w-cal-day" id="w-cal-day">25</div>
+        <div class="w-cal-heading">
+          <div class="w-cal-month" id="w-cal-month">December 2026</div>
+          <div class="w-cal-weekday" id="w-cal-weekday">Friday</div>
+        </div>
+        <button type="button" class="w-cal-open" id="w-cal-open" title="Open SPLIT Calendar">Open</button>
+      </div>
+      <div class="w-cal-list" id="w-cal-list"></div>
+      <div class="w-cal-foot" id="w-cal-foot">Calendar</div>
+    </section>
+    <div class="w-empty" id="w-empty" hidden>Widget data is synced from SPLIT.</div>
+    <button type="button" class="w-resize" id="w-resize" title="Drag to resize" aria-label="Drag to resize"></button>
+  </main>
+  <script src="desktop-widget.js"></script>
+</body>
+</html>

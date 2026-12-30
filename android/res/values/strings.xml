@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SPLIT Flip Clock</string>
+    <string name="wallpaper_description">Live flip, digital and analog clock with atmosphere effects and custom backgrounds.</string>
+    <string name="widget_brand">SPLIT</string>
+    <string name="widget_clock_label">SPLIT Clock</string>
+    <string name="widget_clock_description">Clock widget with your SPLIT design, date and optional seconds.</string>
+    <string name="widget_clock_default_design">Flip Clock</string>
+    <string name="widget_calendar_label">SPLIT Calendar</string>
+    <string name="widget_calendar_description">Today\'s date and your next upcoming SPLIT Calendar events.</string>
+    <string name="widget_calendar_month">December 2026</string>
+    <string name="widget_calendar_weekday">Friday</string>
+    <string name="widget_calendar_empty">No upcoming events.\nAdd events in SPLIT Calendar and they appear here.</string>
+    <string name="widget_calendar_footer">SPLIT CALENDAR</string>
+</resources>
